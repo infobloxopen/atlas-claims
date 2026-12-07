@@ -5,7 +5,7 @@ import (
 	"errors"
 	"strings"
 
-	"github.com/golang-jwt/jwt/v4"
+	"github.com/golang-jwt/jwt/v5"
 	"github.com/grpc-ecosystem/go-grpc-middleware/auth"
 	"github.com/grpc-ecosystem/go-grpc-middleware/util/metautils"
 )
@@ -70,7 +70,7 @@ func ParseUnverifiedClaimsFromJwtStringsRaw(jwtStrings []string) (validClaim *Cl
 		if err != nil {
 			errList = append(errList, err)
 		} else {
-			if validClaim == nil || (claims.IssuedAt > validClaim.IssuedAt) {
+			if validClaim == nil || issuedAfter(claims, validClaim) {
 				validClaim = claims
 				raw = jwtString
 			}
@@ -117,4 +117,16 @@ func GetAccountAndCompartmentID(ctx context.Context) (string, string, error) {
 		return "", "", errMissingField
 	}
 	return accountID, compartmentID, nil
+}
+
+// issuedAfter reports whether a was issued after b; a missing iat counts as zero.
+func issuedAfter(a, b *Claims) bool {
+	var ai, bi int64
+	if a.IssuedAt != nil {
+		ai = a.IssuedAt.Unix()
+	}
+	if b.IssuedAt != nil {
+		bi = b.IssuedAt.Unix()
+	}
+	return ai > bi
 }
