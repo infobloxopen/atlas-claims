@@ -1,8 +1,18 @@
 package atlas_claims
 
 import (
-	"github.com/golang-jwt/jwt/v4"
+	"fmt"
+
+	"github.com/golang-jwt/jwt/v5"
 )
+
+func init() {
+	// Emit "aud":"x" rather than "aud":["x"] for single-element audiences so
+	// consumers still on atlas-claims v1 (jwt/v4 StandardClaims, Audience string)
+	// can parse tokens minted by this module.
+	// WARNING: process-global in golang-jwt/jwt/v5.
+	jwt.MarshalSingleStringAsArray = false
+}
 
 // Subject describes the authenticated entity making a request.
 type Subject struct {
@@ -22,9 +32,15 @@ type Claims struct {
 	Groups            []string `json:"groups,omitempty"`
 	Subject           Subject  `json:"subject"`
 	CompartmentID     string   `json:"compartment_id,omitempty"`
-	jwt.StandardClaims
+	jwt.RegisteredClaims
 }
 
-func (c Claims) Valid() error {
-	return c.StandardClaims.Valid()
+// Validate implements jwt.ClaimsValidator, called by the jwt/v5 Validator
+// during verified parses. Multi-audience tokens are rejected because v1
+// consumers parse aud as a plain string and cannot handle arrays.
+func (c Claims) Validate() error {
+	if len(c.Audience) > 1 {
+		return fmt.Errorf("aud: expected at most one audience, got %d", len(c.Audience))
+	}
+	return nil
 }

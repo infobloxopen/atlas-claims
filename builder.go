@@ -5,7 +5,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/golang-jwt/jwt/v4"
+	"github.com/golang-jwt/jwt/v5"
 )
 
 const (
@@ -27,28 +27,28 @@ func BuildJwt(claims *Claims, hmacKey string, expires_duration time.Duration) (s
 	if claims.Issuer == "" {
 		claims.Issuer = DefaultIssuer
 	}
-	if claims.Audience == "" {
-		claims.Audience = DefaultAudience
+	if len(claims.Audience) == 0 {
+		claims.Audience = jwt.ClaimStrings{DefaultAudience}
 	}
-	if claims.IssuedAt == 0 {
-		claims.IssuedAt = time.Now().Unix()
+	if claims.IssuedAt == nil {
+		claims.IssuedAt = jwt.NewNumericDate(time.Now())
 	}
-	if claims.NotBefore == 0 {
+	if claims.NotBefore == nil {
 		claims.NotBefore = claims.IssuedAt
 	}
-	if claims.ExpiresAt == 0 {
-		claims.ExpiresAt = time.Unix(claims.IssuedAt, 0).Add(expires_duration).Unix()
+	if claims.ExpiresAt == nil {
+		claims.ExpiresAt = jwt.NewNumericDate(claims.IssuedAt.Add(expires_duration))
 	}
 
 	// non-standard claims
-	if claims.AccountId == "" && claims.Audience != STKAudience {
+	if claims.AccountId == "" && !(len(claims.Audience) == 1 && claims.Audience[0] == STKAudience) {
 		claims.AccountId = "0"
 	}
 	if claims.Service == "" {
 		claims.Service = DefaultService
 	}
 	if claims.Subject.Id == "" {
-		claims.Subject.Id = fmt.Sprintf("service.%s.%d", claims.Service, claims.IssuedAt)
+		claims.Subject.Id = fmt.Sprintf("service.%s.%d", claims.Service, claims.IssuedAt.Unix())
 	}
 	if claims.Subject.SubjectType == "" {
 		claims.Subject.SubjectType = DefaultSubjectType

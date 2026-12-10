@@ -7,8 +7,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/golang-jwt/jwt/v4"
-	atlas_claims "github.com/infobloxopen/atlas-claims"
+	"github.com/golang-jwt/jwt/v5"
+	atlas_claims "github.com/infobloxopen/atlas-claims/v2"
 )
 
 const (
@@ -66,8 +66,8 @@ func main() {
 			AuthenticationId:   cfgSubjectAuthId,
 			AuthenticationType: cfgSubjectType,
 		},
-		StandardClaims: jwt.StandardClaims{
-			Audience: cfgStandardClaimsAudience,
+		RegisteredClaims: jwt.RegisteredClaims{
+			Audience: jwt.ClaimStrings{cfgStandardClaimsAudience},
 			Issuer:   cfgStandardClaimsIssuer,
 		},
 	}

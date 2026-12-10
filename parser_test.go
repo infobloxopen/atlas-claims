@@ -2,7 +2,10 @@ package atlas_claims
 
 import (
 	"context"
+	"encoding/base64"
+	"encoding/json"
 	"fmt"
+	"strings"
 	"testing"
 	"time"
 
@@ -156,4 +159,24 @@ func makeToken(claims *Claims, t *testing.T) string {
 	}
 
 	return testToken
+}
+
+// v1 consumers (jwt/v4 StandardClaims) parse aud as a string; an array breaks them.
+func TestBuildJwtAudienceIsScalar(t *testing.T) {
+	token := makeToken(&Claims{AccountId: "1"}, t)
+	payload, err := base64.RawURLEncoding.DecodeString(strings.Split(token, ".")[1])
+	if err != nil {
+		t.Fatal(err)
+	}
+	var body map[string]interface{}
+	if err := json.Unmarshal(payload, &body); err != nil {
+		t.Fatal(err)
+	}
+	if body["aud"] != DefaultAudience {
+		t.Errorf("aud = %#v, want %q", body["aud"], DefaultAudience)
+	}
+	claims, errs := ParseUnverifiedClaimsFromJwtStrings([]string{token})
+	if len(errs) > 0 || claims.Audience[0] != DefaultAudience {
+		t.Errorf("round trip failed: %v %v", errs, claims)
+	}
 }
